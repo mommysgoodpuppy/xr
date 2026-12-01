@@ -16,7 +16,7 @@ export type XROriginProps = ThreeElements['group'] & {
  * @function
  */
 export const XROrigin = forwardRef<Group, XROriginProps>(({ children, disabled, ...props }, ref) => {
-  const xrCamera = useThree((s) => s.gl.xr.getCamera())
+  const xrCamera = useThree((s) => s.renderer.xr.getCamera())
   const internalRef = useRef<Group>(null)
   const referenceSpace = useXR((xr) => xr.originReferenceSpace)
 

@@ -192,7 +192,7 @@ export const XRLayerImplementation = forwardRef<
     ref,
   ) => {
     const internalRef = useRef<Mesh>(null)
-    const renderer = useThree((state) => state.gl)
+    const renderer = useThree((state) => state.renderer)
     const store = useXRStore()
     const layerProperties = {
       blendTextureSourceAlpha,
@@ -552,7 +552,7 @@ function ChildrenToRenderTarget({
       return
     }
     const state = store.getState()
-    const { gl, scene, camera } = state
+    const { renderer: gl, scene, camera } = state
     oldAutoClear = gl.autoClear
     oldXrEnabled = gl.xr.enabled
     oldIsPresenting = gl.xr.isPresenting

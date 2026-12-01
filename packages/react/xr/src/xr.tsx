@@ -13,7 +13,7 @@ import {
 } from '@pmndrs/xr/internals'
 import { Camera, useFrame, useStore as useRootStore, useThree } from '@react-three/fiber'
 import { ComponentType, ReactNode, useContext, useEffect, useMemo } from 'react'
-import { useStore } from 'zustand'
+import { useStoreWithEqualityFn } from 'zustand/traditional'
 import { combinedPointerContext, xrContext } from './contexts.js'
 import { XRElements } from './elements.js'
 
@@ -77,7 +77,7 @@ export type XRProperties = {
  * #### `store` - The `XRStore` to be used for the session.
  */
 export function XR({ children, store }: XRProperties) {
-  store.setWebXRManager(useThree((s) => s.gl.xr))
+  store.setWebXRManager(useThree((s) => s.renderer.xr))
   const rootStore = useRootStore()
   useEffect(() => {
     let initialCamera: Camera | undefined
@@ -87,7 +87,7 @@ export function XR({ children, store }: XRProperties) {
       }
       //session has changed
       if (state.session != null) {
-        const { camera, gl } = rootStore.getState()
+        const { camera, renderer: gl } = rootStore.getState()
         initialCamera = camera
         rootStore.setState({ camera: gl.xr.getCamera() })
         return
@@ -160,5 +160,5 @@ export function useXR<T = XRState>(
   selector: (s: XRState) => T = (state) => state as unknown as T,
   equalityFn?: (a: T, b: T) => boolean,
 ) {
-  return useStore(useXRStore(), selector, equalityFn)
+  return useStoreWithEqualityFn(useXRStore(), selector, equalityFn)
 }

@@ -45,7 +45,7 @@ function useScreenHandles(
   const cameraRef = useRef(providedCamera)
   cameraRef.current = providedCamera
   const getCamera = useCallback(() => cameraRef.current ?? fiberStore.getState().camera, [fiberStore])
-  const canvas = useThree((s) => s.gl.domElement)
+  const canvas = useThree((s) => s.renderer.domElement)
   const handles = useMemo(
     () => new HandlesClass(canvas, getCamera, providedStore),
     [canvas, HandlesClass, getCamera, providedStore],

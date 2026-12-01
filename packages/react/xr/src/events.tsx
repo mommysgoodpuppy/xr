@@ -14,7 +14,7 @@ export function PointerEvents({
   intersectEveryFrame,
   pointerTypePrefix,
 }: ForwardEventsOptions) {
-  const domElement = useThree((s) => s.gl.domElement)
+  const domElement = useThree((s) => s.renderer.domElement)
   const alwaysRendering = useThree((s) => s.frameloop === 'always')
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)

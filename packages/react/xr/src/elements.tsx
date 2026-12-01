@@ -24,7 +24,11 @@ export function XRElements({ children }: { children?: ReactNode }) {
     () =>
       Object.assign({}, store, {
         getState() {
-          return { ...store.getState(), scene: origin }
+          // Copy descriptors, not values: spreading would read r3f's deprecated `gl` accessor.
+          const state = store.getState()
+          const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(state)) as typeof state
+          Object.defineProperty(copy, 'scene', { value: origin, enumerable: true, writable: true })
+          return copy
         },
       }),
     [origin, store],
