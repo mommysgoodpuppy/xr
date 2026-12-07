@@ -126,12 +126,13 @@ export function createSyncXRInputSourceStates(
       if (removed != null) {
         for (const inputSource of removed) {
           const index = target.findIndex(({ inputSource: is, isPrimary: ip }) => ip === isPrimary && is === inputSource)
-          if (index === -1) {
-            continue
-          }
-          target.splice(index, 1)
+          // A controller layout may still be loading, so its state need not be in target yet.
+          // Always cancel that pending load before it can add a removed controller back later.
           cleanupMap.get(inputSource)?.()
           cleanupMap.delete(inputSource)
+          if (index !== -1) {
+            target.splice(index, 1)
+          }
         }
       }
 
