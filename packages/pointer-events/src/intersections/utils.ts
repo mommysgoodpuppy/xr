@@ -3,6 +3,7 @@ import { Intersection, IntersectionOptions } from './index.js'
 import { AllowedPointerEventsType, Pointer, type AllowedPointerEvents } from '../pointer.js'
 import { getVoidObject } from './intersector.js'
 import { listenerNames } from '../event.js'
+import { acquireBroadPhase, type BroadPhase, releaseBroadPhase } from './broad-phase.js'
 
 export function computeIntersectionWorldPlane(
   target: Plane,
@@ -62,6 +63,7 @@ export function intersectPointerEventTargets(
   parentPointerEvents?: AllowedPointerEvents,
   parentPointerEventsType?: AllowedPointerEventsType,
   parentPointerEventsOrder?: number,
+  broadPhase?: BroadPhase,
 ): void {
   const hasOwnListener = hasObjectListeners(type, object)
   if (!object.visible && !hasOwnListener && object.pointerEvents !== 'auto') {
@@ -74,19 +76,11 @@ export function intersectPointerEventTargets(
   const pointerEventsOrder = object.pointerEventsOrder ?? parentPointerEventsOrder ?? 0
 
   const isAllowed = isPointerEventsAllowed(hasListener, pointerEventsOrDefault, pointerEventsType)
-  const length = pointers.length
-  if (length === 1) {
-    if (isAllowed === true || (typeof isAllowed === 'function' && isAllowed(pointers[0]))) {
-      filterAndInteresct(pointers[0], object, pointerEventsOrDefault, pointerEventsType, pointerEventsOrder)
-    }
-  } else if (isAllowed === true) {
-    for (let i = 0; i < length; i++) {
-      filterAndInteresct(pointers[i], object, pointerEventsOrDefault, pointerEventsType, pointerEventsOrder)
-    }
-  } else if (typeof isAllowed === 'function') {
+  if (isAllowed !== false) {
+    const length = pointers.length
     for (let i = 0; i < length; i++) {
       const pointer = pointers[i]
-      if (!isAllowed(pointer)) {
+      if (broadPhase?.misses(i, object) === true || (isAllowed !== true && !isAllowed(pointer))) {
         continue
       }
       filterAndInteresct(pointer, object, pointerEventsOrDefault, pointerEventsType, pointerEventsOrder)
@@ -99,16 +93,33 @@ export function intersectPointerEventTargets(
 
   const descendants = object.interactableDescendants ?? object.children
   const descendantsLength = descendants.length
-  for (let i = 0; i < descendantsLength; i++) {
-    intersectPointerEventTargets(
-      type,
-      descendants[i],
-      pointers,
-      hasListener,
-      pointerEvents,
-      pointerEventsType,
-      pointerEventsOrder,
-    )
+  const descendantsBroadPhase =
+    object.interactableDescendants == null ? undefined : acquireBroadPhase(object, pointers, descendantsLength)
+  try {
+    for (let i = 0; i < descendantsLength; i++) {
+      const descendant = descendants[i]
+      if (
+        descendantsBroadPhase != null &&
+        (descendant.children.length === 0 || descendant.intersectChildren === false) &&
+        descendantsBroadPhase.missesAll(descendant)
+      ) {
+        continue
+      }
+      intersectPointerEventTargets(
+        type,
+        descendant,
+        pointers,
+        hasListener,
+        pointerEvents,
+        pointerEventsType,
+        pointerEventsOrder,
+        descendantsBroadPhase,
+      )
+    }
+  } finally {
+    if (descendantsBroadPhase != null) {
+      releaseBroadPhase()
+    }
   }
 }
 
@@ -126,8 +137,12 @@ function hasObjectListeners(type: 'wheel' | 'pointer', object: Object3D): boolea
     if (type === 'wheel' && object.__r3f['handlers']['onWheel'] != null) {
       return true
     }
-    if (type === 'pointer' && Object.keys(object.__r3f['handlers']).some((key) => key != 'onWheel')) {
-      return true
+    if (type === 'pointer') {
+      for (const key in object.__r3f['handlers']) {
+        if (key != 'onWheel') {
+          return true
+        }
+      }
     }
   }
   if (object._listeners == null) {
@@ -139,17 +154,13 @@ function hasObjectListeners(type: 'wheel' | 'pointer', object: Object3D): boolea
     return wheelListeners != null && wheelListeners.length > 0
   }
 
-  const entries = Object.entries(object._listeners)
-  const length = entries.length
-  for (let i = 0; i < length; i++) {
-    const entry = entries[i]
-    if (entry[0] === 'wheel') {
+  //no `Object.entries`: this runs for every object on every pointer move
+  for (const key in object._listeners) {
+    if (key === 'wheel' || !listenerNames.includes(key)) {
       continue
     }
-    if (!listenerNames.includes(entry[0])) {
-      continue
-    }
-    if (entry[1] != null && entry[1].length > 0) {
+    const listeners = object._listeners[key]
+    if (listeners != null && listeners.length > 0) {
       return true
     }
   }

@@ -1,4 +1,4 @@
-import { Mesh, Object3D, SphereGeometry } from 'three'
+import { Mesh, Object3D, Ray, Sphere, SphereGeometry } from 'three'
 import { Intersection } from '../index.js'
 import { PointerCapture } from '../pointer.js'
 
@@ -26,4 +26,9 @@ export interface Intersector {
   startIntersection(nativeEvent: unknown): void
   executeIntersection(scene: Object3D, objectPointerEventsOrder: number): void
   finalizeIntersection(scene: Object3D): Intersection
+  /**
+   * The world-space ray or sphere all casts of the current intersection use, or undefined when there is no such
+   * single shape. Lets `intersectPointerEventTargets` skip objects whose bounds it misses.
+   */
+  getCastShape?(): Ray | Sphere | undefined
 }

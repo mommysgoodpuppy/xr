@@ -101,6 +101,10 @@ export class SphereIntersector implements Intersector {
     this.collisionSphere.radius = this.getSphereRadius()
   }
 
+  public getCastShape(): Sphere | undefined {
+    return this.isReady() ? this.collisionSphere : undefined
+  }
+
   public executeIntersection(object: Object3D): void {
     if (!this.isReady()) {
       return
@@ -156,6 +160,9 @@ declare module 'three' {
 }
 
 function intersectSphereWithObject(pointerSphere: Sphere, object: Object3D, target: Array<ThreeIntersection>): void {
+  if (object.spherecast == null && !(object instanceof Mesh)) {
+    return
+  }
   object.updateWorldMatrix(true, false)
   if (object.spherecast != null) {
     object.spherecast(pointerSphere, target)

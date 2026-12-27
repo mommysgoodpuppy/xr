@@ -1,4 +1,4 @@
-import { Object3D, OrthographicCamera, PerspectiveCamera } from 'three'
+import { Object3D, OrthographicCamera, PerspectiveCamera, type Sphere } from 'three'
 import { NativeEvent, NativeWheelEvent, PointerEvent, WheelEvent, emitPointerEvent } from './event.js'
 import { Intersection } from './intersections/index.js'
 import { Intersector } from './intersections/intersector.js'
@@ -74,6 +74,12 @@ declare module 'three' {
 
     intersectChildren?: boolean
     interactableDescendants?: Array<Object3D>
+    /**
+     * Promises that a cast missing this sphere hits nothing and has no side effects, so it can be skipped. In the
+     * local space of the object listing this one as interactable descendant. Read once per object and pointer.
+     */
+    readonly raycastBounds?: Sphere | null
+    readonly spherecastBounds?: Sphere | null
     /**
      * @deprecated
      */

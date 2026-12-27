@@ -2,6 +2,7 @@ import {
   Matrix4,
   Plane,
   Quaternion,
+  Ray,
   Raycaster,
   Vector3,
   Intersection as ThreeIntersection,
@@ -95,6 +96,10 @@ export class RayIntersector implements Intersector {
 
   startIntersection(): void {
     this.prepareTransformation()
+  }
+
+  public getCastShape(): Ray | undefined {
+    return this.isReady() ? this.raycaster.ray : undefined
   }
 
   public executeIntersection(object: Object3D, objectPointerEventsOrder: number | undefined): void {
