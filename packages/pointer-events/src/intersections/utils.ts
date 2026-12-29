@@ -181,15 +181,42 @@ function filterAndInteresct(
 }
 
 /**
+ * Picks the intersection a ray acts on.
+ * @param pointerEventsOrders the order of each intersection
+ * @param options the options of the pointer, the same object for as long as the pointer exists
+ * @returns an index into `intersections`, or undefined when the filter leaves none
+ */
+export type IntersectionSelector = (
+  intersections: ReadonlyArray<ThreeIntersection>,
+  pointerEventsOrders: ReadonlyArray<number | undefined>,
+  filter: ((intersection: ThreeIntersection) => boolean) | undefined,
+  options: IntersectionOptions | undefined,
+) => number | undefined
+
+let intersectionSelector: IntersectionSelector | undefined
+
+/**
+ * Replaces how every ray without a `customSort` picks among everything it hits. Unlike `customSort`, which only sees
+ * two intersections at a time, the selector sees all of them. Touch (sphere) pointers keep picking the nearest.
+ */
+export function setIntersectionSelector(selector: IntersectionSelector | undefined): void {
+  intersectionSelector = selector
+}
+
+/**
  * @returns undefined if `i1` is the dominant intersection
  * @param i2DistanceOffset modifies i2 and adds the i2DistanceOffset to the current distance
  */
 export function getDominantIntersectionIndex<T extends ThreeIntersection>(
   intersections: Array<T>,
   pointerEventsOrders: Array<number | undefined> | undefined,
-  { customSort: compare = defaultSort }: IntersectionOptions = {},
+  options?: IntersectionOptions,
   filter?: (intersection: ThreeIntersection) => boolean,
 ): number | undefined {
+  if (intersectionSelector != null && pointerEventsOrders != null && options?.customSort == null) {
+    return intersectionSelector(intersections, pointerEventsOrders, filter, options)
+  }
+  const compare = options?.customSort ?? defaultSort
   let intersection: T | undefined = undefined
   let pointerEventsOrder: number | undefined = undefined
   let index: number | undefined = undefined
